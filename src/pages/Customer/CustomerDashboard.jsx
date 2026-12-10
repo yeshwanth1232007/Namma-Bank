@@ -48,7 +48,8 @@ const NAV_ITEMS = [
   { id: 'accounts', label: 'My Accounts', icon: CreditCard },
   { id: 'beneficiaries', label: 'Beneficiaries', icon: Users },
   { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'profile', label: 'Profile & Support', icon: UserCircle },
+  { id: 'profile', label: 'My Profile', icon: UserCircle },
+  { id: 'support', label: 'Help & Support', icon: LifeBuoy },
 ];
 
 export function CustomerDashboard() {
@@ -1130,6 +1131,20 @@ export function CustomerDashboard() {
             </form>
           </div>
 
+        </div>
+      )}
+
+      {activeTab === 'support' && (
+        <div className="space-y-5">
+          <div className="nova-card border-emerald-500/20 bg-gradient-to-r from-emerald-500/5 to-teal-500/5 p-5">
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-600 dark:text-emerald-400"><LifeBuoy className="h-5 w-5" /></div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">How can we help?</h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Send a support request and track its progress here. For your security, never include your password, PIN, card CVV, or one-time passcode in a ticket.</p>
+              </div>
+            </div>
+          </div>
           <div className="nova-card p-6 lg:col-span-6 space-y-5">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
