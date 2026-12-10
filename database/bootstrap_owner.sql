@@ -37,7 +37,10 @@ BEGIN
       'A different Bank Owner is already configured. Use the existing owner portal to appoint administrators.';
   END IF;
 
-  -- This script is intended for the trusted Supabase SQL Editor (postgres).
+  -- The SQL Editor runs with trusted project-owner privileges. Mark this
+  -- transaction as server-side for the role-protection trigger below.
+  PERFORM set_config('request.jwt.claim.role', 'service_role', TRUE);
+
   UPDATE public.profiles
      SET role = 'owner',
          status = 'active'
