@@ -87,7 +87,7 @@ export function CustomerDashboard() {
   const [benForm, setBenForm] = useState({
     beneficiaryName: '',
     accountNumber: '',
-    bankName: 'NOVA BANK',
+    bankName: 'Namma Bank 🤝',
     ifscCode: 'NOVA0001042',
     nickname: '',
   });
@@ -270,7 +270,7 @@ export function CustomerDashboard() {
         ...benForm,
       });
       addToast({ title: 'Beneficiary Added', message: `${benForm.beneficiaryName} saved.`, type: 'success' });
-      setBenForm({ beneficiaryName: '', accountNumber: '', bankName: 'NOVA BANK', ifscCode: 'NOVA0001042', nickname: '' });
+      setBenForm({ beneficiaryName: '', accountNumber: '', bankName: 'Namma Bank 🤝', ifscCode: 'NOVA0001042', nickname: '' });
       await loadWorkspace();
     } catch (err) {
       addToast({ title: 'Could not add beneficiary', message: err.message, type: 'error' });
@@ -361,7 +361,7 @@ export function CustomerDashboard() {
                   {formatCurrency(totalBalance)}
                 </h1>
                 <p className="mt-1.5 text-xs text-slate-300">
-                  Total Combined Balance across {workspace.accounts.length} NOVA BANK{' '}
+                  Total Combined Balance across {workspace.accounts.length} Namma Bank 🤝{' '}
                   {workspace.accounts.length === 1 ? 'account' : 'accounts'} • Customer ID:{' '}
                   <span className="font-mono text-emerald-300">{workspace.customer?.customer_code}</span>
                 </p>
@@ -1164,7 +1164,7 @@ export function CustomerDashboard() {
                   rows={3}
                   value={ticketForm.description}
                   onChange={(e) => setTicketForm((p) => ({ ...p, description: e.target.value }))}
-                  placeholder="Describe how NOVA BANK operations can help..."
+                  placeholder="Describe how Namma Bank 🤝 operations can help..."
                   className="nova-input"
                   required
                 />
