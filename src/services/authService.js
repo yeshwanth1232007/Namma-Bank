@@ -198,6 +198,24 @@ export const authService = {
     return profile;
   },
 
+  async verifyTransactionPin({ profileId, pin }) {
+    const cleanPin = String(pin || '');
+    if (!/^\\d{4,6}$/.test(cleanPin)) throw new Error('Enter your 4 to 6 digit transaction PIN.');
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.rpc('verify_transaction_pin', { p_pin: cleanPin });
+      if (error) throw new Error(error.message || 'Transaction PIN verification failed.');
+      if (data !== true) throw new Error('Incorrect transaction PIN.');
+      return true;
+    }
+    const db = readDemoDB();
+    const profile = db.profiles.find((item) => item.id === profileId);
+    if (!profile) throw new Error('Authenticated profile not found.');
+    const expected = db.transaction_pins?.[String(profile.email).toLowerCase()] || profile.transaction_pin;
+    if (!expected) throw new Error('No transaction PIN is set for this demo account.');
+    if (String(expected) !== cleanPin) throw new Error('Incorrect transaction PIN.');
+    return true;
+  },
+
   async resendCustomerConfirmation(email) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
@@ -218,7 +236,7 @@ export const authService = {
     return data;
   },
 
-  async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings' }) {
+  async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings', pin }) {
     const allowedAccountTypes = ['Savings', 'Current', 'Salary', 'Fixed Deposit'];
     const selectedAccountType = allowedAccountTypes.includes(accountType) ? accountType : 'Savings';
     const cleanName = String(fullName || '').trim();
@@ -237,6 +255,9 @@ export const authService = {
     if (cleanPassword.length < 8) {
       throw new Error('Password must be at least 8 characters for account security.');
     }
+    if (!/^\\d{4,6}$/.test(String(pin || ''))) {
+      throw new Error('Set a 4 to 6 digit transaction PIN.');
+    }
 
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signUp({
@@ -251,6 +272,7 @@ export const authService = {
             phone: phone || null,
             city: city || 'Bengaluru',
             account_type: selectedAccountType,
+            transaction_pin: String(pin),
           },
         },
       });
@@ -289,6 +311,7 @@ export const authService = {
 
     const newProfile = {
       id: profileId,
+      transaction_pin: String(pin),
       full_name: cleanName,
       email: cleanEmail,
       phone: phone || '+91-98000-12345',
