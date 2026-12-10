@@ -25,8 +25,17 @@ export function AuthProvider({ children }) {
     if (isSupabaseConfigured && supabase) {
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange(() => {
-        refreshSession();
+      } = supabase.auth.onAuthStateChange((event) => {
+        // Do not call Supabase APIs from inside its auth-state callback. Deferring
+        // the profile refresh avoids auth-lock deadlocks during email confirmation.
+        if (event === 'SIGNED_OUT') {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+        window.setTimeout(() => {
+          refreshSession();
+        }, 0);
       });
       return () => subscription.unsubscribe();
     }
