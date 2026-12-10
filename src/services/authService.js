@@ -70,15 +70,49 @@ export const authService = {
       });
       if (error) throw new Error(mapAuthError(error));
 
-      const { data: profile, error: profErr } = await supabase
+      let { data: profile, error: profErr } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
+
+      // A verified Auth identity may pre-date the public profile trigger being
+      // installed. Recover only customer accounts through the server-side RPC.
+      if ((!profile || profErr) && expectedRole === 'customer') {
+        const { error: recoveryError } = await supabase.rpc('ensure_customer_profile');
+
+        if (recoveryError) {
+          await supabase.auth.signOut();
+          const recoveryMessage = recoveryError.message || 'Unknown database error';
+          if (
+            recoveryMessage.includes('ensure_customer_profile') ||
+            recoveryMessage.includes('Could not find the function') ||
+            recoveryMessage.includes('schema cache')
+          ) {
+            throw new Error(
+              'Your email and password are valid, but your customer profile is missing. The NOVA BANK database repair has not been applied yet. Apply supabase/migrations/20261210_repair_missing_customer_profiles.sql in Supabase SQL Editor, then sign in again.'
+            );
+          }
+          throw new Error(`Your account needs profile recovery, but Supabase returned: ${recoveryMessage}`);
+        }
+
+        const refreshed = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        profile = refreshed.data;
+        profErr = refreshed.error;
+      }
 
       if (profErr || !profile) {
         await supabase.auth.signOut();
-        throw new Error('Account profile not found. Contact NOVA BANK support.');
+        throw new Error(
+          profErr?.message
+            ? `Your customer profile could not be loaded: ${profErr.message}`
+            : 'Your email and password are valid, but your customer profile is still missing. Contact NOVA BANK support.'
+        );
       }
 
       if (profile.status !== 'active') {
