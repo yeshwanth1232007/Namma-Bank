@@ -19,11 +19,11 @@ export function NovaLogo({ showTagline = false, size = 'md' }) {
       </div>
       <div className="leading-tight">
         <div className={`${titleClass} font-extrabold tracking-tight text-slate-900 dark:text-white`}>
-          NOVA <span className="text-emerald-500">BANK</span>
+          Namma <span className="text-emerald-500">Bank 🤝</span>
         </div>
         {showTagline && (
           <p className="text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
-            Banking, Reimagined.
+            Banking, Together.
           </p>
         )}
       </div>
