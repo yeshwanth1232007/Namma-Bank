@@ -34,8 +34,10 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0 pointer-events-none"
+        aria-relevant="additions removals"
+        className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none"
       >
+        <div className="flex w-full max-w-md flex-col gap-3">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -63,6 +65,7 @@ export function ToastProvider({ children }) {
             </button>
           </div>
         ))}
+        </div>
       </div>
     </ToastContext.Provider>
   );
