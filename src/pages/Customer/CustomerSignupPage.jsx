@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 
 export function CustomerSignupPage() {
-  const { signupCustomer } = useAuth();
+  const { signupCustomer, resendConfirmationEmail } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
 
@@ -23,6 +23,8 @@ export function CustomerSignupPage() {
   const [error, setError] = useState('');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -32,6 +34,7 @@ export function CustomerSignupPage() {
     e.preventDefault();
     setError('');
     setConfirmationMessage('');
+    setCanResendConfirmation(false);
 
     if (!form.fullName.trim() || !form.email.trim() || !form.password) {
       setError('Please complete all required fields: Full Name, Email, and Password.');
@@ -74,9 +77,36 @@ export function CustomerSignupPage() {
       });
       navigate('/customer/dashboard');
     } catch (err) {
-      setError(err.message || 'Registration failed.');
+      const message = err.message || 'Registration failed.';
+      setError(message);
+      const normalized = message.toLowerCase();
+      setCanResendConfirmation(
+        normalized.includes('confirmation email') ||
+        normalized.includes('already exists') ||
+        normalized.includes('already registered') ||
+        normalized.includes('email rate limit') ||
+        normalized.includes('smtp')
+      );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setError('');
+    setConfirmationMessage('');
+    setResendingConfirmation(true);
+    try {
+      await resendConfirmationEmail(form.email);
+      setCanResendConfirmation(false);
+      setConfirmationMessage(
+        'A new confirmation email has been requested. Check your inbox and spam folder, then click the latest confirmation link.'
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to resend the confirmation email.');
+      setCanResendConfirmation(true);
+    } finally {
+      setResendingConfirmation(false);
     }
   };
 
@@ -112,7 +142,24 @@ export function CustomerSignupPage() {
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10"><AlertCircle className="h-6 w-6 text-rose-500" /></div>
                   <h2 id="signup-error-title" className="mt-3 text-base font-bold text-slate-900 dark:text-white">Account could not be created</h2>
                   <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
-                  <button type="button" autoFocus onClick={() => setError('')} className="nova-btn-primary mt-5 w-full">Review details</button>
+                  {canResendConfirmation && (
+                    <button
+                      type="button"
+                      disabled={resendingConfirmation}
+                      onClick={handleResendConfirmation}
+                      className="nova-btn-primary mt-5 w-full"
+                    >
+                      {resendingConfirmation ? 'Sending confirmation email...' : 'Resend confirmation email'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    autoFocus={!canResendConfirmation}
+                    onClick={() => setError('')}
+                    className={`w-full rounded-xl px-4 py-2.5 text-sm font-semibold ${canResendConfirmation ? 'mt-2 border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800' : 'nova-btn-primary mt-5'}`}
+                  >
+                    {canResendConfirmation ? 'Close' : 'Review details'}
+                  </button>
                 </div>
               </div>
             )}
