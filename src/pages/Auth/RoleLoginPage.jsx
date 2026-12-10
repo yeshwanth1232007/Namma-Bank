@@ -18,7 +18,7 @@ const ROLE_META = {
   },
   employee: {
     title: 'Employee Portal Login',
-    subtitle: 'Authorized NOVA BANK operations and customer support staff only.',
+    subtitle: 'Authorized NAMMA BANK operations and customer support staff only.',
     badge: 'Staff Operations',
     accent: 'from-cyan-500 to-blue-600',
     allowSignup: false,
@@ -64,7 +64,7 @@ export function RoleLoginPage({ role }) {
       await login({ email, password, expectedRole: role });
       addToast({
         title: 'Welcome back',
-        message: `Signed in to NOVA BANK ${role} portal.`,
+        message: `Signed in to NAMMA BANK ${role} portal.`,
         type: 'success',
       });
       navigate(`/${role}/dashboard`);
@@ -182,7 +182,7 @@ export function RoleLoginPage({ role }) {
 
             {meta.allowSignup ? (
               <p className="mt-5 text-center text-xs text-slate-600 dark:text-slate-400">
-                New to NOVA BANK?{' '}
+                New to NAMMA BANK?{' '}
                 <Link to="/customer/signup" className="font-semibold text-emerald-500 hover:underline">
                   Open a Customer Account
                 </Link>
