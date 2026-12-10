@@ -145,7 +145,7 @@ export const authService = {
     return profile;
   },
 
-  async customerSignUp({ fullName, email, password, phone, city }) {
+  async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings' }) {
     const cleanName = String(fullName || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
@@ -263,7 +263,7 @@ export const authService = {
       id: makeId('notif'),
       profile_id: profileId,
       title: 'Welcome to NOVA BANK',
-      message: `Your Savings account ${accountNumber} is active with a simulated ₹15,000.00 starter balance.`,
+      message: `Your ${accountType} account ${accountNumber} has been opened in demo mode.`,
       category: 'account',
       is_read: false,
       created_at: now,
@@ -275,7 +275,7 @@ export const authService = {
       action: 'CUSTOMER_SIGNUP',
       target_table: 'customers',
       target_id: customerId,
-      details: { email: cleanEmail, account_number: accountNumber },
+      details: { email: cleanEmail, account_number: accountNumber, account_type: accountType },
       created_at: now,
     });
 
