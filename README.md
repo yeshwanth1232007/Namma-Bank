@@ -16,7 +16,7 @@
 - **Dark & Light Mode**: Midnight Navy + Deep Charcoal + Emerald/Teal dark mode and Soft White light mode persisted in `localStorage`.
 - **Dual-Mode Backend Architecture**:
   - **Supabase Live Mode**: Full Supabase Auth, 12-table PostgreSQL schema (`database/schema.sql`), strict RLS (`database/rls_policies.sql`), atomic `execute_fund_transfer` RPC, and Deno Edge Functions (`supabase/functions/`).
-  - **Local Demo Simulation Mode**: Automatically activates when valid Supabase credentials are absent. Set `VITE_ENABLE_DEMO_MODE=false` to force offline simulation even when Supabase credentials are configured. Demo data is stored in browser `localStorage`.
+  - **Local Demo Simulation Mode**: Automatically activates when valid Supabase credentials are absent. Set `VITE_ENABLE_DEMO_MODE=true` to force offline simulation even when Supabase credentials are configured. Demo data is stored in browser `localStorage`.
 
 ---
 
@@ -81,7 +81,7 @@ VITE_ENABLE_DEMO_MODE=false
 ### 3. Configure Supabase Database (For Live Cloud Mode)
 1. Create a project at [supabase.com](https://supabase.com).
 2. In **SQL Editor**, execute `database/schema.sql`, then `database/rls_policies.sql`.
-3. For an existing installation that already ran the earlier schema, execute `database/add_account_type_support.sql` once to update the customer signup trigger.
+3. For an existing installation that already ran the earlier schema, apply `supabase/migrations/20261210_customer_account_type.sql` once to update the customer signup trigger.
 4. To create the first Bank Owner, create and verify that user's login under Supabase Authentication, replace the email placeholder in `database/bootstrap_owner.sql`, then run that script in the SQL Editor. Owner and Admin roles are intentionally excluded from public self-registration.
 5. Optionally create auth users matching `database/seed.sql` and run `database/seed.sql`.
 6. Deploy Edge Functions (`supabase functions deploy fund-transfer` and `supabase functions deploy provision-staff`) with `SUPABASE_SERVICE_ROLE_KEY` set as a Supabase secret (never in `.env` frontend variables).
