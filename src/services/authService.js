@@ -146,6 +146,8 @@ export const authService = {
   },
 
   async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings' }) {
+    const allowedAccountTypes = ['Savings', 'Current', 'Salary', 'Fixed Deposit'];
+    const selectedAccountType = allowedAccountTypes.includes(accountType) ? accountType : 'Savings';
     const cleanName = String(fullName || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
@@ -172,6 +174,7 @@ export const authService = {
             full_name: cleanName,
             phone: phone || null,
             city: city || 'Bengaluru',
+            account_type: selectedAccountType,
           },
         },
       });
@@ -235,7 +238,7 @@ export const authService = {
       id: accountId,
       customer_id: customerId,
       account_number: accountNumber,
-      account_type: 'Savings',
+      account_type: selectedAccountType,
       balance: 15000.0,
       currency: 'INR',
       status: 'active',
@@ -263,7 +266,7 @@ export const authService = {
       id: makeId('notif'),
       profile_id: profileId,
       title: 'Welcome to NOVA BANK',
-      message: `Your ${accountType} account ${accountNumber} has been opened in demo mode.`,
+      message: `Your ${selectedAccountType} account ${accountNumber} has been opened in demo mode.`,
       category: 'account',
       is_read: false,
       created_at: now,
@@ -275,7 +278,7 @@ export const authService = {
       action: 'CUSTOMER_SIGNUP',
       target_table: 'customers',
       target_id: customerId,
-      details: { email: cleanEmail, account_number: accountNumber, account_type: accountType },
+      details: { email: cleanEmail, account_number: accountNumber, account_type: selectedAccountType },
       created_at: now,
     });
 
