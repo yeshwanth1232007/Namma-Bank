@@ -4,11 +4,23 @@ import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
+function isEmailConfirmationRoute() {
+  return typeof window !== 'undefined' && window.location.pathname === '/auth/confirmed';
+}
+
 export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const refreshSession = useCallback(async () => {
+    // The confirmation route must never turn an email-verification session into
+    // an application login. The confirmation page signs out that temporary session.
+    if (isEmailConfirmationRoute()) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const prof = await authService.getCurrentSessionProfile();
       setProfile(prof);
@@ -25,8 +37,25 @@ export function AuthProvider({ children }) {
     if (isSupabaseConfigured && supabase) {
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange(() => {
-        refreshSession();
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        // Do not authenticate the app from an email-confirmation link.
+        if (isEmailConfirmationRoute()) {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        // Do not call Supabase APIs from inside its auth-state callback.
+        // Deferring the profile refresh avoids auth-lock deadlocks.
+        window.setTimeout(() => {
+          refreshSession();
+        }, 0);
       });
       return () => subscription.unsubscribe();
     }
@@ -47,6 +76,10 @@ export function AuthProvider({ children }) {
     return result;
   };
 
+  const resendConfirmationEmail = async (email) => {
+    return authService.resendCustomerConfirmation(email);
+  };
+
   const logout = async () => {
     await authService.signOut();
     setProfile(null);
@@ -61,6 +94,7 @@ export function AuthProvider({ children }) {
         isSupabaseConfigured,
         login,
         signupCustomer,
+        resendConfirmationEmail,
         logout,
         refreshSession,
       }}

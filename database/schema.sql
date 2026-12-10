@@ -320,9 +320,15 @@ DECLARE
   v_customer_code TEXT;
   v_account_number TEXT;
   v_full_name TEXT;
+  v_account_type TEXT;
 BEGIN
   -- Always enforce 'customer' on public signup; never trust client metadata for role
   v_full_name := COALESCE(NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''), split_part(NEW.email, '@', 1));
+  v_account_type := CASE
+    WHEN NEW.raw_user_meta_data ->> 'account_type' IN ('Savings', 'Current', 'Salary', 'Fixed Deposit')
+      THEN NEW.raw_user_meta_data ->> 'account_type'
+    ELSE 'Savings'
+  END;
 
   INSERT INTO public.profiles (id, full_name, email, phone, role, status)
   VALUES (
@@ -352,7 +358,7 @@ BEGIN
 
     IF v_customer_id IS NOT NULL THEN
       INSERT INTO public.bank_accounts (customer_id, account_number, account_type, balance, status)
-      VALUES (v_customer_id, v_account_number, 'Savings', 15000.00, 'active')
+      VALUES (v_customer_id, v_account_number, v_account_type, 15000.00, 'active')
       RETURNING id INTO v_account_id;
 
       INSERT INTO public.transactions (
@@ -374,7 +380,7 @@ BEGIN
       VALUES (
         NEW.id,
         'Welcome to NOVA BANK',
-        'Your Savings Account ' || v_account_number || ' is active with a simulated ₹15,000.00 starter balance.',
+        'Your ' || v_account_type || ' account ' || v_account_number || ' is active with a simulated ₹15,000.00 starter balance.',
         'account'
       );
     END IF;

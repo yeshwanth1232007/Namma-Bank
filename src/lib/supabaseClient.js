@@ -13,7 +13,8 @@ const hasValidKey =
   supabaseAnonKey.length > 20 &&
   !supabaseAnonKey.includes('your-supabase-anon');
 
-export const isSupabaseConfigured = hasValidUrl && hasValidKey;
+const forceDemoMode = import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+export const isSupabaseConfigured = hasValidUrl && hasValidKey && !forceDemoMode;
 
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
