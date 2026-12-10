@@ -200,7 +200,7 @@ export const authService = {
 
   async verifyTransactionPin({ profileId, pin }) {
     const cleanPin = String(pin || '');
-    if (!/^\\d{4,6}$/.test(cleanPin)) throw new Error('Enter your 4 to 6 digit transaction PIN.');
+    if (!/^\d{4,6}$/.test(cleanPin)) throw new Error('Enter your 4 to 6 digit transaction PIN.');
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.rpc('verify_transaction_pin', { p_pin: cleanPin });
       if (error) throw new Error(error.message || 'Transaction PIN verification failed.');
@@ -255,7 +255,7 @@ export const authService = {
     if (cleanPassword.length < 8) {
       throw new Error('Password must be at least 8 characters for account security.');
     }
-    if (!/^\\d{4,6}$/.test(String(pin || ''))) {
+    if (!/^\d{4,6}$/.test(String(pin || ''))) {
       throw new Error('Set a 4 to 6 digit transaction PIN.');
     }
 
