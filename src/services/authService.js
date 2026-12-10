@@ -272,7 +272,6 @@ export const authService = {
             phone: phone || null,
             city: city || 'Bengaluru',
             account_type: selectedAccountType,
-            transaction_pin: String(pin),
           },
         },
       });
