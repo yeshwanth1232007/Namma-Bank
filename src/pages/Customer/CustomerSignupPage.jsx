@@ -17,7 +17,7 @@ export function CustomerSignupPage() {
     phone: '',
     city: 'Bengaluru',
     password: '',
-    confirmPassword: '',
+    confirmPassword: '',\n    accountType: 'Savings',
   });
   const [error, setError] = useState('');
   const [confirmationMessage, setConfirmationMessage] = useState('');
@@ -60,7 +60,7 @@ export function CustomerSignupPage() {
 
       addToast({
         title: 'Account Created',
-        message: 'Your NOVA BANK Savings account is ready with a simulated ₹15,000 starter balance.',
+        message: 'Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.',
         type: 'success',
       });
       navigate('/customer/dashboard');
@@ -94,7 +94,7 @@ export function CustomerSignupPage() {
               Open a NOVA BANK Account
             </h1>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-              Instant digital Savings account onboarding (simulated banking environment).
+              Choose the account that fits your needs. This is a simulated banking environment.
             </p>
 
             {error && (
@@ -161,6 +161,16 @@ export function CustomerSignupPage() {
                     className="nova-input mt-1.5"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="signup-account-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Account Type *</label>
+                <select id="signup-account-type" value={form.accountType} onChange={handleChange('accountType')} className="nova-input mt-1.5" required>
+                  <option value="Savings">Savings Account — Personal banking</option>
+                  <option value="Current">Current Account — Business transactions</option>
+                  <option value="Salary">Salary Account — Monthly salary credits</option>
+                  <option value="Fixed Deposit">Fixed Deposit — Simulated fixed-term deposit</option>
+                </select>
               </div>
 
               <div>
