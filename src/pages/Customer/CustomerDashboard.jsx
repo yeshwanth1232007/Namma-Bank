@@ -75,6 +75,7 @@ export function CustomerDashboard() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [transferError, setTransferError] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [transactionPin, setTransactionPin] = useState('');
   const [transferring, setTransferring] = useState(false);
   const [lastReceipt, setLastReceipt] = useState(null);
 
@@ -218,6 +219,7 @@ export function CustomerDashboard() {
       return;
     }
 
+    setTransactionPin('');
     setConfirmOpen(true);
   };
 
@@ -232,6 +234,7 @@ export function CustomerDashboard() {
         amount: Number(amount),
         description: description.trim() || 'Online Fund Transfer',
         idempotencyKey,
+        pin: transactionPin,
       });
 
       setLastReceipt({
@@ -250,11 +253,11 @@ export function CustomerDashboard() {
 
       setAmount('');
       setDescription('');
+      setTransactionPin('');
       setIdempotencyKey(generateIdempotencyKey());
       setConfirmOpen(false);
       await loadWorkspace();
     } catch (err) {
-      setConfirmOpen(false);
       setTransferError(err.message || 'Transfer failed.');
       addToast({ title: 'Transfer Failed', message: err.message, type: 'error' });
     } finally {
@@ -1214,15 +1217,21 @@ export function CustomerDashboard() {
       )}
 
       {/* Confirmation Dialogs */}
-      <ConfirmDialog
-        open={false}
-        title="Confirm Money Transfer"
-        message={`Send ${formatCurrency(amount || 0)} from account ${selectedSourceAccount?.account_number || ''} to recipient account ${toAccountNumber}?`}
-        confirmLabel="Confirm & Send"
-        loading={transferring}
-        onConfirm={confirmExecuteTransfer}
-        onCancel={() => setConfirmOpen(false)}
-      />
+      {confirmOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
+          <form onSubmit={(event) => { event.preventDefault(); confirmExecuteTransfer(); }} className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-[#243656] dark:bg-[#111B2E]">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Confirm Money Transfer</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Send {formatCurrency(amount || 0)} to account {toAccountNumber}.</p>
+            <label htmlFor="transfer-transaction-pin" className="mt-5 block text-xs font-semibold text-slate-700 dark:text-slate-200">Transaction PIN</label>
+            <input id="transfer-transaction-pin" type="password" inputMode="numeric" maxLength={6} value={transactionPin} onChange={(event) => setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Enter your 4–6 digit PIN" className="nova-input mt-1.5" required />
+            {transferError && <p role="alert" className="mt-2 text-xs text-rose-500">{transferError}</p>}
+            <div className="mt-6 flex gap-3">
+              <button type="button" disabled={transferring} onClick={() => { setConfirmOpen(false); setTransactionPin(''); }} className="nova-btn-secondary flex-1">Cancel</button>
+              <button type="submit" disabled={transferring || !/^\d{4,6}$/.test(transactionPin)} className="nova-btn-primary flex-1">{transferring ? 'Processing…' : 'Confirm & Send'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(benDeleteTarget)}
