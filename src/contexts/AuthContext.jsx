@@ -76,6 +76,10 @@ export function AuthProvider({ children }) {
     return result;
   };
 
+  const resendConfirmationEmail = async (email) => {
+    return authService.resendCustomerConfirmation(email);
+  };
+
   const logout = async () => {
     await authService.signOut();
     setProfile(null);
@@ -90,6 +94,7 @@ export function AuthProvider({ children }) {
         isSupabaseConfigured,
         login,
         signupCustomer,
+        resendConfirmationEmail,
         logout,
         refreshSession,
       }}
