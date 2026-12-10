@@ -321,15 +321,9 @@ DECLARE
   v_account_number TEXT;
   v_full_name TEXT;
   v_account_type TEXT;
-  v_account_type TEXT;
 BEGIN
   -- Always enforce 'customer' on public signup; never trust client metadata for role
   v_full_name := COALESCE(NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''), split_part(NEW.email, '@', 1));
-  v_account_type := CASE
-    WHEN NEW.raw_user_meta_data ->> 'account_type' IN ('Savings', 'Current', 'Salary', 'Fixed Deposit')
-      THEN NEW.raw_user_meta_data ->> 'account_type'
-    ELSE 'Savings'
-  END;
   v_account_type := CASE
     WHEN NEW.raw_user_meta_data ->> 'account_type' IN ('Savings', 'Current', 'Salary', 'Fixed Deposit')
       THEN NEW.raw_user_meta_data ->> 'account_type'
