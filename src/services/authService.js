@@ -272,6 +272,7 @@ export const authService = {
             phone: phone || null,
             city: city || 'Bengaluru',
             account_type: selectedAccountType,
+            transaction_pin: String(pin),
           },
         },
       });
@@ -321,6 +322,7 @@ export const authService = {
     };
 
     db.passwords[cleanEmail] = cleanPassword;
+    db.transaction_pins = { ...(db.transaction_pins || {}), [cleanEmail]: String(pin) };
     db.profiles.push(newProfile);
     db.customers.push({
       id: customerId,
