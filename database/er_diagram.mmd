@@ -1,0 +1,88 @@
+erDiagram
+    PROFILES ||--o| CUSTOMERS : "1:0..1 (role=customer)"
+    PROFILES ||--o| EMPLOYEES : "1:0..1 (role=employee)"
+    PROFILES ||--o| ADMINISTRATORS : "1:0..1 (role=admin|owner)"
+    PROFILES ||--o{ NOTIFICATIONS : "receives"
+    PROFILES ||--o{ AUDIT_LOGS : "triggers"
+    PROFILES ||--o{ FLAGGED_TRANSACTIONS : "flags/reviews"
+    CUSTOMERS ||--o{ BANK_ACCOUNTS : "owns (1:N)"
+    CUSTOMERS ||--o{ BENEFICIARIES : "saves (1:N)"
+    CUSTOMERS ||--o{ CUSTOMER_SUPPORT : "opens (1:N)"
+    EMPLOYEES ||--o{ CUSTOMER_SUPPORT : "assigned_to"
+    BANK_ACCOUNTS ||--o{ TRANSACTIONS : "from_account / to_account"
+    TRANSACTIONS ||--o| FLAGGED_TRANSACTIONS : "flagged_as"
+
+    PROFILES {
+        uuid id PK
+        text full_name
+        text email UK
+        text role "customer|employee|admin|owner"
+        text status "active|suspended|locked"
+    }
+    CUSTOMERS {
+        uuid id PK
+        uuid profile_id FK
+        text customer_code UK
+        text kyc_status
+    }
+    EMPLOYEES {
+        uuid id PK
+        uuid profile_id FK
+        text employee_code UK
+        text department
+    }
+    ADMINISTRATORS {
+        uuid id PK
+        uuid profile_id FK
+        text admin_code UK
+        text clearance_level "admin|owner"
+    }
+    BANK_ACCOUNTS {
+        uuid id PK
+        uuid customer_id FK
+        text account_number UK
+        text account_type
+        numeric balance
+        text status "active|frozen|closed"
+    }
+    TRANSACTIONS {
+        uuid id PK
+        text reference_id UK
+        text idempotency_key UK
+        uuid from_account_id FK
+        uuid to_account_id FK
+        numeric amount
+        text status
+    }
+    BENEFICIARIES {
+        uuid id PK
+        uuid customer_id FK
+        text account_number
+        text beneficiary_name
+    }
+    NOTIFICATIONS {
+        uuid id PK
+        uuid profile_id FK
+        text title
+        boolean is_read
+    }
+    AUDIT_LOGS {
+        uuid id PK
+        uuid actor_id FK
+        text actor_role
+        text action
+    }
+    CUSTOMER_SUPPORT {
+        uuid id PK
+        text ticket_number UK
+        uuid customer_id FK
+        uuid assigned_employee_id FK
+        text status
+    }
+    FLAGGED_TRANSACTIONS {
+        uuid id PK
+        uuid transaction_id FK
+        uuid flagged_by FK
+        text severity
+        text review_status
+    }

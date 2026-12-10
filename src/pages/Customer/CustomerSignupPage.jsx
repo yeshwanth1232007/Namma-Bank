@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, CheckCircle2, UserPlus } from 'lucide-react';
+import { NovaLogo } from '../../components/NovaLogo';
+import { ThemeToggle } from '../../components/ThemeToggle';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+
+export function CustomerSignupPage() {
+  const { signupCustomer } = useAuth();
+  const { addToast } = useToast();
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    city: 'Bengaluru',
+    password: '',
+    confirmPassword: '',
+  });
+  const [error, setError] = useState('');
+  const [confirmationMessage, setConfirmationMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleChange = (field) => (e) => {
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setConfirmationMessage('');
+
+    if (!form.fullName.trim() || !form.email.trim() || !form.password) {
+      setError('Please complete all required fields: Full Name, Email, and Password.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Passwords do not match. Please re-enter carefully.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await signupCustomer({
+        fullName: form.fullName,
+        email: form.email,
+        password: form.password,
+        phone: form.phone,
+        city: form.city,
+      });
+
+      if (result.requiresEmailConfirmation) {
+        setConfirmationMessage(
+          'Account created! Please check your email inbox to confirm your address before signing in.'
+        );
+        return;
+      }
+
+      addToast({
+        title: 'Account Created',
+        message: 'Your NOVA BANK Savings account is ready with a simulated ₹15,000 starter balance.',
+        type: 'success',
+      });
+      navigate('/customer/dashboard');
+    } catch (err) {
+      setError(err.message || 'Registration failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#060D1A]">
+      <header className="flex items-center justify-between px-4 py-4 sm:px-8">
+        <Link to="/" className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Home
+        </Link>
+        <ThemeToggle compact />
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-6">
+        <div className="w-full max-w-lg space-y-6">
+          <div className="text-center">
+            <Link to="/" className="inline-block">
+              <NovaLogo showTagline size="lg" />
+            </Link>
+          </div>
+
+          <div className="nova-card p-6 sm:p-8 shadow-xl">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Open a NOVA BANK Account
+            </h1>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              Instant digital Savings account onboarding (simulated banking environment).
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {confirmationMessage && (
+              <div
+                role="status"
+                className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-400"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{confirmationMessage}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+              <div>
+                <label htmlFor="signup-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Full Name *
+                </label>
+                <input
+                  id="signup-name"
+                  type="text"
+                  value={form.fullName}
+                  onChange={handleChange('fullName')}
+                  placeholder="e.g., Aarav Kulkarni"
+                  className="nova-input mt-1.5"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Email Address *
+                  </label>
+                  <input
+                    id="signup-email"
+                    type="email"
+                    value={form.email}
+                    onChange={handleChange('email')}
+                    placeholder="aarav@example.com"
+                    className="nova-input mt-1.5"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="signup-phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Phone Number
+                  </label>
+                  <input
+                    id="signup-phone"
+                    type="tel"
+                    value={form.phone}
+                    onChange={handleChange('phone')}
+                    placeholder="+91-98000-00000"
+                    className="nova-input mt-1.5"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="signup-city" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  City
+                </label>
+                <input
+                  id="signup-city"
+                  type="text"
+                  value={form.city}
+                  onChange={handleChange('city')}
+                  placeholder="Bengaluru"
+                  className="nova-input mt-1.5"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Password (min 8 chars) *
+                  </label>
+                  <input
+                    id="signup-password"
+                    type="password"
+                    value={form.password}
+                    onChange={handleChange('password')}
+                    placeholder="••••••••"
+                    className="nova-input mt-1.5"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="signup-confirm" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Confirm Password *
+                  </label>
+                  <input
+                    id="signup-confirm"
+                    type="password"
+                    value={form.confirmPassword}
+                    onChange={handleChange('confirmPassword')}
+                    placeholder="••••••••"
+                    className="nova-input mt-1.5"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                data-testid="signup-submit"
+                className="nova-btn-primary w-full py-2.5"
+              >
+                <UserPlus className="h-4 w-4" />
+                {submitting ? 'Creating Account...' : 'Create Customer Account'}
+              </button>
+            </form>
+
+            <p className="mt-5 text-center text-xs text-slate-600 dark:text-slate-400">
+              Already have a customer account?{' '}
+              <Link to="/customer/login" className="font-semibold text-emerald-500 hover:underline">
+                Sign In
+              </Link>
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

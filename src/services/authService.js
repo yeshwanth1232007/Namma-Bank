@@ -1,0 +1,294 @@
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import {
+  clearDemoSession,
+  makeId,
+  readDemoDB,
+  readDemoSession,
+  writeDemoDB,
+  writeDemoSession,
+} from './demoStore';
+import { isValidEmail } from '../utils/formatters';
+
+function mapAuthError(err) {
+  const msg = (err?.message || '').toLowerCase();
+  if (msg.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please verify your credentials and try again.';
+  }
+  if (msg.includes('already registered') || msg.includes('duplicate')) {
+    return 'An account with this email already exists. Please sign in instead.';
+  }
+  if (msg.includes('jwt expired') || msg.includes('session')) {
+    return 'Your session has expired. Please sign in again to continue.';
+  }
+  return err?.message || 'Authentication failed. Please try again.';
+}
+
+export const authService = {
+  async getCurrentSessionProfile() {
+    if (isSupabaseConfigured && supabase) {
+      const { data: sessionData, error: sessErr } = await supabase.auth.getSession();
+      if (sessErr) throw new Error(mapAuthError(sessErr));
+      const user = sessionData?.session?.user;
+      if (!user) return null;
+
+      const { data: profile, error: profErr } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (profErr || !profile) return null;
+      return profile;
+    }
+
+    const session = readDemoSession();
+    if (!session) return null;
+    const db = readDemoDB();
+    const profile = db.profiles.find((p) => p.id === session.user_id);
+    if (!profile || profile.status !== 'active') {
+      clearDemoSession();
+      return null;
+    }
+    return profile;
+  },
+
+  async signInWithRole({ email, password, expectedRole }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPassword = String(password || '');
+
+    if (!cleanEmail || !cleanPassword) {
+      throw new Error('Please fill in all required fields (email and password).');
+    }
+    if (!isValidEmail(cleanEmail)) {
+      throw new Error('Please enter a valid email address.');
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPassword,
+      });
+      if (error) throw new Error(mapAuthError(error));
+
+      const { data: profile, error: profErr } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .single();
+
+      if (profErr || !profile) {
+        await supabase.auth.signOut();
+        throw new Error('Account profile not found. Contact NOVA BANK support.');
+      }
+
+      if (profile.status !== 'active') {
+        await supabase.auth.signOut();
+        throw new Error(`Account is currently ${profile.status}. Please contact bank administration.`);
+      }
+
+      if (profile.role !== expectedRole) {
+        await supabase.auth.signOut();
+        throw new Error(
+          `Unauthorized access: Your account (${profile.role}) is not permitted to sign in through the ${expectedRole} portal.`
+        );
+      }
+
+      await supabase
+        .from('profiles')
+        .update({ last_login_at: new Date().toISOString() })
+        .eq('id', profile.id);
+
+      await supabase.from('audit_logs').insert({
+        actor_id: profile.id,
+        actor_role: profile.role,
+        action: 'USER_LOGIN',
+        target_table: 'profiles',
+        target_id: profile.id,
+        details: { portal: expectedRole },
+      });
+
+      return profile;
+    }
+
+    // Local Demo Mode
+    const db = readDemoDB();
+    const profile = db.profiles.find((p) => p.email.toLowerCase() === cleanEmail);
+    if (!profile) {
+      throw new Error('Account not found. Please check your email address.');
+    }
+    const storedPassword = db.passwords[profile.email.toLowerCase()] ?? db.passwords[profile.email];
+    if (storedPassword !== cleanPassword) {
+      throw new Error('Incorrect password. Please verify your password and try again.');
+    }
+    if (profile.status !== 'active') {
+      throw new Error(`Account is ${profile.status}. Contact NOVA BANK administration.`);
+    }
+    if (profile.role !== expectedRole) {
+      throw new Error(
+        `Unauthorized access: Your role (${profile.role}) cannot access the ${expectedRole} portal.`
+      );
+    }
+
+    profile.last_login_at = new Date().toISOString();
+    db.audit_logs.unshift({
+      id: makeId('aud'),
+      actor_id: profile.id,
+      actor_role: profile.role,
+      action: 'USER_LOGIN',
+      target_table: 'profiles',
+      target_id: profile.id,
+      details: { portal: expectedRole },
+      created_at: new Date().toISOString(),
+    });
+    writeDemoDB(db);
+    writeDemoSession(profile);
+    return profile;
+  },
+
+  async customerSignUp({ fullName, email, password, phone, city }) {
+    const cleanName = String(fullName || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPassword = String(password || '');
+
+    if (!cleanName || !cleanEmail || !cleanPassword) {
+      throw new Error('Missing required fields: Full Name, Email, and Password are required.');
+    }
+    if (cleanName.length < 2) {
+      throw new Error('Full Name must be at least 2 characters.');
+    }
+    if (!isValidEmail(cleanEmail)) {
+      throw new Error('Invalid email address format.');
+    }
+    if (cleanPassword.length < 8) {
+      throw new Error('Password must be at least 8 characters for account security.');
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: cleanPassword,
+        options: {
+          data: {
+            full_name: cleanName,
+            phone: phone || null,
+            city: city || 'Bengaluru',
+          },
+        },
+      });
+      if (error) throw new Error(mapAuthError(error));
+
+      if (!data.session) {
+        return {
+          requiresEmailConfirmation: true,
+          profile: null,
+        };
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .single();
+
+      return { requiresEmailConfirmation: false, profile };
+    }
+
+    // Local Demo Mode — always hardcodes role = 'customer'
+    const db = readDemoDB();
+    const exists = db.profiles.some((p) => p.email.toLowerCase() === cleanEmail);
+    if (exists) {
+      throw new Error('Duplicate registration: An account with this email already exists.');
+    }
+
+    const now = new Date().toISOString();
+    const profileId = makeId('prof');
+    const customerId = makeId('cust');
+    const accountId = makeId('acct');
+    const accountNumber = `4091${Math.floor(10000000 + Math.random() * 89999999)}`;
+    const customerCode = `CUST-${Math.floor(100000 + Math.random() * 899999)}`;
+
+    const newProfile = {
+      id: profileId,
+      full_name: cleanName,
+      email: cleanEmail,
+      phone: phone || '+91-98000-12345',
+      role: 'customer',
+      status: 'active',
+      last_login_at: now,
+      created_at: now,
+    };
+
+    db.passwords[cleanEmail] = cleanPassword;
+    db.profiles.push(newProfile);
+    db.customers.push({
+      id: customerId,
+      profile_id: profileId,
+      customer_code: customerCode,
+      date_of_birth: null,
+      address: '',
+      city: city || 'Bengaluru',
+      kyc_status: 'verified',
+      pan_last4: '1024',
+      created_at: now,
+    });
+    db.bank_accounts.push({
+      id: accountId,
+      customer_id: customerId,
+      account_number: accountNumber,
+      account_type: 'Savings',
+      balance: 15000.0,
+      currency: 'INR',
+      status: 'active',
+      ifsc_code: 'NOVA0001042',
+      daily_transfer_limit: 250000.0,
+      created_at: now,
+    });
+    db.transactions.unshift({
+      id: makeId('txn'),
+      reference_id: `NB-OPEN-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      idempotency_key: null,
+      from_account_id: null,
+      to_account_id: accountId,
+      transaction_type: 'credit',
+      amount: 15000.0,
+      balance_after_sender: null,
+      balance_after_receiver: 15000.0,
+      description: 'NOVA BANK Welcome Onboarding Bonus (Simulated)',
+      category: 'Deposit',
+      status: 'completed',
+      initiated_by: profileId,
+      created_at: now,
+    });
+    db.notifications.unshift({
+      id: makeId('notif'),
+      profile_id: profileId,
+      title: 'Welcome to NOVA BANK',
+      message: `Your Savings account ${accountNumber} is active with a simulated ₹15,000.00 starter balance.`,
+      category: 'account',
+      is_read: false,
+      created_at: now,
+    });
+    db.audit_logs.unshift({
+      id: makeId('aud'),
+      actor_id: profileId,
+      actor_role: 'customer',
+      action: 'CUSTOMER_SIGNUP',
+      target_table: 'customers',
+      target_id: customerId,
+      details: { email: cleanEmail, account_number: accountNumber },
+      created_at: now,
+    });
+
+    writeDemoDB(db);
+    writeDemoSession(newProfile);
+    return { requiresEmailConfirmation: false, profile: newProfile };
+  },
+
+  async signOut() {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+      return;
+    }
+    clearDemoSession();
+  },
+};

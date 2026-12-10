@@ -1,0 +1,27 @@
+=== VITEST + REACT TESTING LIBRARY (npm run test:coverage) ===
+RUN  v3.2.7 C:/Users/Vinayak Pattar/Sarvam-Ripple/demo-repo/Banking-Management-System
+Coverage enabled with v8
+
+ ✓ tests/unit/bankingOperations.test.jsx (7 tests) 35ms
+ ✓ tests/unit/authAndValidation.test.jsx (7 tests) 402ms
+ ✓ tests/integration/rbacAndTheme.test.jsx (4 tests) 1260ms
+ ✓ tests/integration/staffDashboards.test.jsx (3 tests) 1928ms
+
+ Test Files  4 passed (4)
+      Tests  21 passed (21)
+   Start at  10:13:00
+   Duration  33.06s
+
+All files coverage: 55.42% Stmts | 60.19% Branch | 55.42% Lines
+(ProtectedRoute.jsx: 100%, NovaLogo.jsx: 100%, ThemeToggle.jsx: 100%, demoStore.js: 87.74%)
+
+=== PLAYWRIGHT E2E BROWSER TESTS (npx playwright test) ===
+Running 4 tests using 1 worker
+
+  ok 1 tests\e2e\novabank.spec.js:9:3 › Landing page, Light/Dark theme switching & reload persistence (12.8s)
+  ok 2 tests\e2e\novabank.spec.js:25:3 › Customer signup, dashboard load, money transfer, and logout (17.5s)
+  ok 3 tests\e2e\novabank.spec.js:54:3 › Role isolation: Employee cannot access Admin or Owner dashboards (6.6s)
+  ok 4 tests\e2e\novabank.spec.js:71:3 › Admin login, customer metrics, and Owner portal access (7.0s)
+
+4/4 Playwright E2E specs passed in headless Chromium (Local Demo Simulation Mode).
+Live Supabase PostgreSQL / RLS tests (TC37-TC40, TC48) remain BLOCKED/NOT RUN pending Supabase .env keys.
