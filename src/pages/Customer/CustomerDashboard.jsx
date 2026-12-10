@@ -1215,7 +1215,7 @@ export function CustomerDashboard() {
 
       {/* Confirmation Dialogs */}
       <ConfirmDialog
-        open={confirmOpen}
+        open={false}
         title="Confirm Money Transfer"
         message={`Send ${formatCurrency(amount || 0)} from account ${selectedSourceAccount?.account_number || ''} to recipient account ${toAccountNumber}?`}
         confirmLabel="Confirm & Send"
