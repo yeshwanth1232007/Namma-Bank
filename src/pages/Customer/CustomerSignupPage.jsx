@@ -18,6 +18,8 @@ export function CustomerSignupPage() {
     city: 'Bengaluru',
     password: '',
     confirmPassword: '',
+    transactionPin: '',
+    confirmTransactionPin: '',
     accountType: 'Savings',
   });
   const [error, setError] = useState('');
@@ -40,6 +42,8 @@ export function CustomerSignupPage() {
       setError('Please complete all required fields: Full Name, Email, and Password.');
       return;
     }
+    if (!/^\d{4,6}$/.test(form.transactionPin)) { setError('Transaction PIN must contain 4 to 6 digits.'); return; }
+    if (form.transactionPin !== form.confirmTransactionPin) { setError('Transaction PINs do not match.'); return; }
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match. Please re-enter carefully.');
       return;
@@ -54,6 +58,7 @@ export function CustomerSignupPage() {
         phone: form.phone,
         city: form.city,
         accountType: form.accountType,
+        pin: form.transactionPin,
       });
 
       if (result.requiresEmailConfirmation) {
@@ -280,6 +285,12 @@ export function CustomerSignupPage() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div><label htmlFor="signup-transaction-pin" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Transaction PIN (4–6 digits) *</label>
+                  <input id="signup-transaction-pin" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={form.transactionPin} onChange={handleChange('transactionPin')} placeholder="Enter 4–6 digit PIN" className="nova-input mt-1.5" required /></div>
+                <div><label htmlFor="signup-confirm-transaction-pin" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Confirm Transaction PIN *</label>
+                  <input id="signup-confirm-transaction-pin" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={form.confirmTransactionPin} onChange={handleChange('confirmTransactionPin')} placeholder="Re-enter transaction PIN" className="nova-input mt-1.5" required /></div>
+              </div>
               <button
                 type="submit"
                 disabled={submitting}
