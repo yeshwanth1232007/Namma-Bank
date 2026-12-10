@@ -109,6 +109,7 @@ export const bankingService = {
         p_idempotency_key: idempotencyKey,
       });
       if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
       return data;
     }
 
