@@ -170,6 +170,8 @@ export const authService = {
         email: cleanEmail,
         password: cleanPassword,
         options: {
+          // Return verified users to this deployed app, not Supabase's default localhost URL.
+          emailRedirectTo: `${window.location.origin}/customer/login`,
           data: {
             full_name: cleanName,
             phone: phone || null,
