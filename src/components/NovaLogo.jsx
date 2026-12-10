@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { Handshake } from 'lucide-react';
 
 export function NovaLogo({ showTagline = false, size = 'md' }) {
   const iconBox =
@@ -15,15 +15,15 @@ export function NovaLogo({ showTagline = false, size = 'md' }) {
       <div
         className={`${iconBox} flex items-center justify-center bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-md shadow-emerald-500/20`}
       >
-        <ShieldCheck className={size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={2.25} />
+        <Handshake className={size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={2.25} />
       </div>
       <div className="leading-tight">
         <div className={`${titleClass} font-extrabold tracking-tight text-slate-900 dark:text-white`}>
-          NOVA <span className="text-emerald-500">BANK</span>
+          NAMMA <span className="text-emerald-500">BANK</span>
         </div>
         {showTagline && (
           <p className="text-[11px] font-medium tracking-wide text-slate-500 dark:text-slate-400">
-            Banking, Reimagined.
+            Banking, Together.
           </p>
         )}
       </div>
