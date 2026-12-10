@@ -55,7 +55,14 @@ export function CustomerSignupPage() {
 
       if (result.requiresEmailConfirmation) {
         setConfirmationMessage(
-          'Account created! Please check your email inbox to confirm your address before signing in.'
+          'Registration submitted. Check your email and click the confirmation link. After confirming, return here and sign in manually.'
+        );
+        return;
+      }
+
+      if (result.emailConfirmationDisabled) {
+        setConfirmationMessage(
+          'Email confirmation is disabled in Supabase, so no verification email was sent. The account was not signed in. Enable Authentication → Sign In / Providers → Email → Confirm email in Supabase, then try again.'
         );
         return;
       }
