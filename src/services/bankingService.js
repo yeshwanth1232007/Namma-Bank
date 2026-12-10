@@ -90,7 +90,7 @@ export const bankingService = {
     };
   },
 
-  async executeTransfer({ profileId, fromAccountId, toAccountNumber, amount, description, idempotencyKey }) {
+  async executeTransfer({ profileId, fromAccountId, toAccountNumber, amount, description, idempotencyKey, pin }) {
     const cleanTarget = String(toAccountNumber || '').trim();
     const numericAmount = Number(amount);
 
@@ -100,13 +100,16 @@ export const bankingService = {
       throw new Error('Transfer amount must be greater than zero.');
     }
 
+    if (!/^\d{4,6}$/.test(String(pin || ''))) throw new Error('Enter your 4 to 6 digit transaction PIN.');
+
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.rpc('execute_fund_transfer', {
+      const { data, error } = await supabase.rpc('execute_fund_transfer_with_pin', {
         p_from_account_id: fromAccountId,
         p_to_account_number: cleanTarget,
         p_amount: Number(numericAmount.toFixed(2)),
         p_description: String(description || 'Online Fund Transfer').trim(),
         p_idempotency_key: idempotencyKey,
+        p_transaction_pin: String(pin),
       });
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
@@ -115,6 +118,9 @@ export const bankingService = {
 
     // Local Demo Mode atomic + idempotent transfer
     const { db, profile } = getCallerFromDemo(profileId);
+    const expectedPin = db.transaction_pins?.[String(profile.email).toLowerCase()] || profile.transaction_pin;
+    if (!expectedPin) throw new Error('Set a transaction PIN before making a transfer.');
+    if (String(expectedPin) !== String(pin)) throw new Error('Incorrect transaction PIN.');
     if (profile.role !== 'customer') {
       throw new Error('Unauthorized: Only customer accounts can initiate customer transfers.');
     }
