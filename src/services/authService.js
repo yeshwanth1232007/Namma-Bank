@@ -70,15 +70,35 @@ export const authService = {
       });
       if (error) throw new Error(mapAuthError(error));
 
-      const { data: profile, error: profErr } = await supabase
+      let { data: profile, error: profErr } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
+
+      // A verified customer Auth user may have been created before the public
+      // profile trigger was correctly installed. Recover only this signed-in
+      // customer; staff roles remain restricted to administrator provisioning.
+      if ((!profile || profErr) && expectedRole === 'customer') {
+        const { error: recoveryError } = await supabase.rpc('ensure_customer_profile');
+        if (recoveryError) {
+          await supabase.auth.signOut();
+          throw new Error(
+            `Your credentials are valid, but your customer profile could not be loaded: ${recoveryError.message}. Please ask the bank administrator to repair the customer profile.`
+          );
+        }
+        const refreshed = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .maybeSingle();
+        profile = refreshed.data;
+        profErr = refreshed.error;
+      }
 
       if (profErr || !profile) {
         await supabase.auth.signOut();
-        throw new Error('Account profile not found. Contact NOVA BANK support.');
+        throw new Error('Your account profile could not be loaded. Please contact bank support.');
       }
 
       if (profile.status !== 'active') {
