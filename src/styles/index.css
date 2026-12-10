@@ -1,10 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* Refined, readable banking typography and accessible form defaults */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-
 @layer base {
   :root {
     --bg-primary: #f8fafc;
@@ -25,7 +25,8 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-[#060D1A] dark:text-slate-100 transition-colors duration-300 font-sans antialiased;\n    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    @apply bg-slate-50 text-slate-900 dark:bg-[#060D1A] dark:text-slate-100 transition-colors duration-300 font-sans antialiased;
+    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   }
 }
 
