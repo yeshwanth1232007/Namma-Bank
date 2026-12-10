@@ -11,11 +11,30 @@ import { isValidEmail } from '../utils/formatters';
 
 function mapAuthError(err) {
   const msg = (err?.message || '').toLowerCase();
+  const code = (err?.code || err?.error_code || '').toLowerCase();
+
   if (msg.includes('invalid login credentials')) {
     return 'Incorrect email or password. Please verify your credentials and try again.';
   }
-  if (msg.includes('already registered') || msg.includes('duplicate')) {
-    return 'An account with this email already exists. Please sign in instead.';
+  if (
+    code === 'email_address_not_authorized' ||
+    msg.includes('email address not authorized') ||
+    msg.includes('not authorized to send')
+  ) {
+    return 'Supabase blocked this confirmation email because its built-in mail service only sends to project organisation members. Configure custom SMTP in Supabase Authentication → Emails, then resend the confirmation email.';
+  }
+  if (
+    code === 'over_email_send_rate_limit' ||
+    msg.includes('email rate limit exceeded') ||
+    msg.includes('rate limit')
+  ) {
+    return 'Supabase has reached its built-in email sending limit (currently 2 emails per hour). Configure custom SMTP in Supabase Authentication → Emails, then resend the confirmation email.';
+  }
+  if (msg.includes('error sending confirmation email')) {
+    return 'Supabase could not send the confirmation email. Check Authentication → Logs for the SMTP error. The built-in mail service only sends to project organisation members and is limited to 2 emails per hour; configure custom SMTP, then resend.';
+  }
+  if (msg.includes('already registered') || msg.includes('user already exists') || msg.includes('duplicate')) {
+    return 'An account with this email already exists. Sign in, or resend its confirmation email if it has not been verified yet.';
   }
   if (msg.includes('jwt expired') || msg.includes('session')) {
     return 'Your session has expired. Please sign in again to continue.';
@@ -177,6 +196,26 @@ export const authService = {
     writeDemoDB(db);
     writeDemoSession(profile);
     return profile;
+  },
+
+  async resendCustomerConfirmation(email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      throw new Error('Enter the email address you used to create your NOVA BANK account.');
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Email confirmation is only available when Supabase is configured.');
+    }
+
+    const { data, error } = await supabase.auth.resend({
+      type: 'signup',
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/confirmed`,
+      },
+    });
+    if (error) throw new Error(mapAuthError(error));
+    return data;
   },
 
   async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings' }) {
