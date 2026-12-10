@@ -60,7 +60,7 @@ export function CustomerSignupPage() {
 
       addToast({
         title: 'Account Created',
-        message: 'Your NOVA BANK Savings account is ready with a simulated ₹15,000 starter balance.',
+        message: 'Your NAMMA BANK Savings account is ready with a simulated ₹15,000 starter balance.',
         type: 'success',
       });
       navigate('/customer/dashboard');
@@ -91,7 +91,7 @@ export function CustomerSignupPage() {
 
           <div className="nova-card p-6 sm:p-8 shadow-xl">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Open a NOVA BANK Account
+              Open a NAMMA BANK Account
             </h1>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               Instant digital Savings account onboarding (simulated banking environment).
