@@ -170,8 +170,9 @@ export const authService = {
         email: cleanEmail,
         password: cleanPassword,
         options: {
-          // Return verified users to this deployed app, not Supabase's default localhost URL.
-          emailRedirectTo: `${window.location.origin}/customer/login`,
+          // Supabase verifies the email first, then returns the customer to a
+          // confirmation-only screen. The customer must sign in separately.
+          emailRedirectTo: `${window.location.origin}/auth/confirmed`,
           data: {
             full_name: cleanName,
             phone: phone || null,
@@ -189,13 +190,14 @@ export const authService = {
         };
       }
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .single();
-
-      return { requiresEmailConfirmation: false, profile };
+      // A session immediately after signup means email confirmation is not
+      // enforced in the Supabase project settings. Do not leave the user signed in.
+      await supabase.auth.signOut({ scope: 'local' });
+      return {
+        requiresEmailConfirmation: false,
+        emailConfirmationDisabled: true,
+        profile: null,
+      };
     }
 
     // Local Demo Mode — always hardcodes role = 'customer'
