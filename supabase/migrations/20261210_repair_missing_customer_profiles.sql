@@ -133,7 +133,7 @@ DECLARE
   v_account_id UUID;
   v_account_number TEXT;
   v_reference_id TEXT;
-  v_created_profile BOOLEAN := FALSE;
+  v_created_profile_count INTEGER := 0;
   v_created_customer BOOLEAN := FALSE;
   v_created_account BOOLEAN := FALSE;
 BEGIN
@@ -179,7 +179,7 @@ BEGIN
   VALUES (v_user_id, v_full_name, v_email, v_phone, 'customer', 'active')
   ON CONFLICT (id) DO NOTHING;
 
-  GET DIAGNOSTICS v_created_profile = ROW_COUNT;
+  GET DIAGNOSTICS v_created_profile_count = ROW_COUNT;
   SELECT role
     INTO v_profile_role
     FROM public.profiles
@@ -263,7 +263,7 @@ BEGIN
     'profile_id', v_user_id,
     'customer_id', v_customer_id,
     'account_id', v_account_id,
-    'created_profile', (v_created_profile = 1),
+    'created_profile', (v_created_profile_count = 1),
     'created_customer', v_created_customer,
     'created_account', v_created_account
   );
