@@ -30,6 +30,7 @@ function buildInitialSeed() {
 
   return {
     passwords: { ...DEMO_PASSWORDS },
+    transaction_pins: { 'arjun.mehta@novabank.demo': '1234', 'priya.sharma@novabank.demo': '1234', 'rohan.kapoor@novabank.demo': '1234' },
     profiles: [
       { id: '11111111-1111-4111-8111-111111111101', full_name: 'Vikramaditya Rao', email: 'owner@novabank.demo', phone: '+91-98000-00001', role: 'owner', status: 'active', last_login_at: h(2), created_at: d(120) },
       { id: '11111111-1111-4111-8111-111111111102', full_name: 'Ananya Deshmukh', email: 'admin@novabank.demo', phone: '+91-98000-00002', role: 'admin', status: 'active', last_login_at: h(4), created_at: d(90) },
