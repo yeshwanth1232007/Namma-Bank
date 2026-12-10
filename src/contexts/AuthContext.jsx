@@ -4,11 +4,23 @@ import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
+function isEmailConfirmationRoute() {
+  return typeof window !== 'undefined' && window.location.pathname === '/auth/confirmed';
+}
+
 export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const refreshSession = useCallback(async () => {
+    // The confirmation route must never turn an email-verification session into
+    // an application login. The confirmation page signs out that temporary session.
+    if (isEmailConfirmationRoute()) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const prof = await authService.getCurrentSessionProfile();
       setProfile(prof);
@@ -26,13 +38,21 @@ export function AuthProvider({ children }) {
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event) => {
-        // Do not call Supabase APIs from inside its auth-state callback. Deferring
-        // the profile refresh avoids auth-lock deadlocks during email confirmation.
         if (event === 'SIGNED_OUT') {
           setProfile(null);
           setLoading(false);
           return;
         }
+
+        // Do not authenticate the app from an email-confirmation link.
+        if (isEmailConfirmationRoute()) {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        // Do not call Supabase APIs from inside its auth-state callback.
+        // Deferring the profile refresh avoids auth-lock deadlocks.
         window.setTimeout(() => {
           refreshSession();
         }, 0);
