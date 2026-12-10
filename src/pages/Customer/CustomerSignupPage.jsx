@@ -17,7 +17,8 @@ export function CustomerSignupPage() {
     phone: '',
     city: 'Bengaluru',
     password: '',
-    confirmPassword: '',\n    accountType: 'Savings',
+    confirmPassword: '',
+    accountType: 'Savings',
   });
   const [error, setError] = useState('');
   const [confirmationMessage, setConfirmationMessage] = useState('');
@@ -49,6 +50,7 @@ export function CustomerSignupPage() {
         password: form.password,
         phone: form.phone,
         city: form.city,
+        accountType: form.accountType,
       });
 
       if (result.requiresEmailConfirmation) {
@@ -60,7 +62,7 @@ export function CustomerSignupPage() {
 
       addToast({
         title: 'Account Created',
-        message: 'Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.',
+        message: `Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.`,
         type: 'success',
       });
       navigate('/customer/dashboard');
@@ -98,12 +100,13 @@ export function CustomerSignupPage() {
             </p>
 
             {error && (
-              <div
-                role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
+              <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onClick={() => setError('')}>
+                <div role="alertdialog" aria-modal="true" aria-labelledby="signup-error-title" className="w-full max-w-sm rounded-2xl border border-rose-500/20 bg-white p-6 text-center shadow-2xl dark:bg-[#111B2E]" onClick={(event) => event.stopPropagation()}>
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10"><AlertCircle className="h-6 w-6 text-rose-500" /></div>
+                  <h2 id="signup-error-title" className="mt-3 text-base font-bold text-slate-900 dark:text-white">Account could not be created</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
+                  <button type="button" autoFocus onClick={() => setError('')} className="nova-btn-primary mt-5 w-full">Review details</button>
+                </div>
               </div>
             )}
 
@@ -125,6 +128,7 @@ export function CustomerSignupPage() {
                 <input
                   id="signup-name"
                   type="text"
+                  autoComplete="name"
                   value={form.fullName}
                   onChange={handleChange('fullName')}
                   placeholder="e.g., Aarav Kulkarni"
@@ -141,6 +145,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-email"
                     type="email"
+                    autoComplete="email"
                     value={form.email}
                     onChange={handleChange('email')}
                     placeholder="aarav@example.com"
@@ -155,6 +160,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-phone"
                     type="tel"
+                    autoComplete="tel"
                     value={form.phone}
                     onChange={handleChange('phone')}
                     placeholder="+91-98000-00000"
@@ -195,6 +201,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-password"
                     type="password"
+                    autoComplete="new-password"
                     value={form.password}
                     onChange={handleChange('password')}
                     placeholder="••••••••"
@@ -209,6 +216,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-confirm"
                     type="password"
+                    autoComplete="new-password"
                     value={form.confirmPassword}
                     onChange={handleChange('confirmPassword')}
                     placeholder="••••••••"
