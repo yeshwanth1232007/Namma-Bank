@@ -20,17 +20,28 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshSession();
+    let active = true;
+    let subscription;
+
+    // Read the persisted session once when the provider mounts.
+    void refreshSession();
 
     if (isSupabaseConfigured && supabase) {
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange(() => {
-        refreshSession();
+      const authListener = supabase.auth.onAuthStateChange(() => {
+        // Do not call Supabase auth APIs from inside this callback. Supabase
+        // invokes auth listeners while holding its auth lock; deferring the
+        // session/profile refresh avoids re-entering that lock.
+        window.setTimeout(() => {
+          if (active) void refreshSession();
+        }, 0);
       });
-      return () => subscription.unsubscribe();
+      subscription = authListener.data.subscription;
     }
-    return undefined;
+
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
   }, [refreshSession]);
 
   const login = async ({ email, password, expectedRole }) => {
