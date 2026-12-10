@@ -121,7 +121,7 @@ export function LandingPage() {
             </h1>
 
             <p className="max-w-2xl text-base text-slate-600 dark:text-slate-300 sm:text-lg leading-relaxed">
-              NOVA BANK unifies customer wealth management, real-time atomic fund transfers,
+              Namma Bank 🤝 unifies customer wealth management, real-time atomic fund transfers,
               compliance monitoring, and multi-tier banking governance in one secure,
               role-isolated platform powered by PostgreSQL and Row Level Security.
             </p>
@@ -159,7 +159,7 @@ export function LandingPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    NOVA Vault • Simulated Preview
+                    Namma Vault • Simulated Preview
                   </p>
                   <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white font-mono">
                     ₹2,76,900.00
@@ -173,8 +173,8 @@ export function LandingPage() {
 
               <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0B1426] via-[#111B2E] to-[#0F2A33] p-5 text-white border border-[#243656]">
                 <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span className="font-semibold tracking-wider">NOVA PLATINUM DEBIT</span>
-                  <span className="font-mono text-emerald-400">IFSC: NOVA0001042</span>
+                  <span className="font-semibold tracking-wider">NAMMA PLATINUM DEBIT</span>
+                  <span className="font-mono text-emerald-400">IFSC: NAMM0001042</span>
                 </div>
                 <p className="mt-5 font-mono text-lg tracking-widest text-slate-100">
                   4091 •••• •••• 0001
@@ -304,7 +304,7 @@ export function LandingPage() {
       <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500 dark:border-[#1F2F4A] dark:text-slate-400">
         <div className="mx-auto max-w-7xl px-4">
           <p className="font-semibold text-slate-700 dark:text-slate-300">
-            NOVA BANK — Online Banking Management System
+            Namma Bank 🤝 — Online Banking Management System
           </p>
           <p className="mt-1">
             Academic & Hackathon Simulation Platform. Uses fictional customer accounts and simulated
