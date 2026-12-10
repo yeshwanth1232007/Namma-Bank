@@ -72,7 +72,7 @@ export function CustomerSignupPage() {
 
       addToast({
         title: 'Account Created',
-        message: `Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.`,
+        message: `Your Namma Bank 🤝 ${form.accountType} account is ready in the simulated banking environment.`,
         type: 'success',
       });
       navigate('/customer/dashboard');
@@ -130,7 +130,7 @@ export function CustomerSignupPage() {
 
           <div className="nova-card p-6 sm:p-8 shadow-xl">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Open a NOVA BANK Account
+              Open a Namma Bank 🤝 Account
             </h1>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               Choose the account that fits your needs. This is a simulated banking environment.
