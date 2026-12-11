@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 
 export function CustomerSignupPage() {
-  const { signupCustomer } = useAuth();
+  const { signupCustomer, resendConfirmationEmail } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
 
@@ -18,10 +18,13 @@ export function CustomerSignupPage() {
     city: 'Bengaluru',
     password: '',
     confirmPassword: '',
+    accountType: 'Savings',
   });
   const [error, setError] = useState('');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -31,6 +34,7 @@ export function CustomerSignupPage() {
     e.preventDefault();
     setError('');
     setConfirmationMessage('');
+    setCanResendConfirmation(false);
 
     if (!form.fullName.trim() || !form.email.trim() || !form.password) {
       setError('Please complete all required fields: Full Name, Email, and Password.');
@@ -49,25 +53,53 @@ export function CustomerSignupPage() {
         password: form.password,
         phone: form.phone,
         city: form.city,
+        accountType: form.accountType,
       });
 
       if (result.requiresEmailConfirmation) {
         setConfirmationMessage(
-          'Account created! Please check your email inbox to confirm your address before signing in.'
+          'Registration submitted. Check your email and click the confirmation link. After confirming, return here and sign in manually.'
         );
         return;
       }
 
-      addToast({
+addToast({
         title: 'Account Created',
-        message: 'Your NAMMA BANK Savings account is ready with a simulated ₹15,000 starter balance.',
+        message: `Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.`,
         type: 'success',
       });
       navigate('/customer/dashboard');
     } catch (err) {
-      setError(err.message || 'Registration failed.');
+      const message = err.message || 'Registration failed.';
+      setError(message);
+      const normalized = message.toLowerCase();
+      setCanResendConfirmation(
+        normalized.includes('confirmation email') ||
+        normalized.includes('already exists') ||
+        normalized.includes('already registered') ||
+        normalized.includes('email rate limit') ||
+        normalized.includes('smtp')
+      );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    setError('');
+    setConfirmationMessage('');
+    setResendingConfirmation(true);
+    try {
+      await resendConfirmationEmail(form.email);
+      setCanResendConfirmation(false);
+      setConfirmationMessage(
+        'A new confirmation email has been requested. Check your inbox and spam folder, then click the latest confirmation link.'
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to resend the confirmation email.');
+      setCanResendConfirmation(true);
+    } finally {
+      setResendingConfirmation(false);
     }
   };
 
@@ -91,19 +123,37 @@ export function CustomerSignupPage() {
 
           <div className="nova-card p-6 sm:p-8 shadow-xl">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Open a NAMMA BANK Account
+              Open a NOVA BANK Account
             </h1>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-              Instant digital Savings account onboarding (simulated banking environment).
+              Choose the account that fits your needs. This is a simulated banking environment.
             </p>
 
             {error && (
-              <div
-                role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
+              <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onClick={() => setError('')}>
+                <div role="alertdialog" aria-modal="true" aria-labelledby="signup-error-title" className="w-full max-w-sm rounded-2xl border border-rose-500/20 bg-white p-6 text-center shadow-2xl dark:bg-[#111B2E]" onClick={(event) => event.stopPropagation()}>
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10"><AlertCircle className="h-6 w-6 text-rose-500" /></div>
+                  <h2 id="signup-error-title" className="mt-3 text-base font-bold text-slate-900 dark:text-white">Account could not be created</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
+                  {canResendConfirmation && (
+                    <button
+                      type="button"
+                      disabled={resendingConfirmation}
+                      onClick={handleResendConfirmation}
+                      className="nova-btn-primary mt-5 w-full"
+                    >
+                      {resendingConfirmation ? 'Sending confirmation email...' : 'Resend confirmation email'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    autoFocus={!canResendConfirmation}
+                    onClick={() => setError('')}
+                    className={`w-full rounded-xl px-4 py-2.5 text-sm font-semibold ${canResendConfirmation ? 'mt-2 border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800' : 'nova-btn-primary mt-5'}`}
+                  >
+                    {canResendConfirmation ? 'Close' : 'Review details'}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -125,6 +175,7 @@ export function CustomerSignupPage() {
                 <input
                   id="signup-name"
                   type="text"
+                  autoComplete="name"
                   value={form.fullName}
                   onChange={handleChange('fullName')}
                   placeholder="e.g., Aarav Kulkarni"
@@ -141,6 +192,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-email"
                     type="email"
+                    autoComplete="email"
                     value={form.email}
                     onChange={handleChange('email')}
                     placeholder="aarav@example.com"
@@ -155,12 +207,23 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-phone"
                     type="tel"
+                    autoComplete="tel"
                     value={form.phone}
                     onChange={handleChange('phone')}
                     placeholder="+91-98000-00000"
                     className="nova-input mt-1.5"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="signup-account-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Account Type *</label>
+                <select id="signup-account-type" value={form.accountType} onChange={handleChange('accountType')} className="nova-input mt-1.5" required>
+                  <option value="Savings">Savings Account — Personal banking</option>
+                  <option value="Current">Current Account — Business transactions</option>
+                  <option value="Salary">Salary Account — Monthly salary credits</option>
+                  <option value="Fixed Deposit">Fixed Deposit — Simulated fixed-term deposit</option>
+                </select>
               </div>
 
               <div>
@@ -185,6 +248,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-password"
                     type="password"
+                    autoComplete="new-password"
                     value={form.password}
                     onChange={handleChange('password')}
                     placeholder="••••••••"
@@ -199,6 +263,7 @@ export function CustomerSignupPage() {
                   <input
                     id="signup-confirm"
                     type="password"
+                    autoComplete="new-password"
                     value={form.confirmPassword}
                     onChange={handleChange('confirmPassword')}
                     placeholder="••••••••"

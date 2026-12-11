@@ -4,11 +4,23 @@ import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
 const AuthContext = createContext(null);
 
+function isEmailConfirmationRoute() {
+  return typeof window !== 'undefined' && window.location.pathname === '/auth/confirmed';
+}
+
 export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const refreshSession = useCallback(async () => {
+    // The confirmation route must never turn an email-verification session into
+    // an application login. The confirmation page signs out that temporary session.
+    if (isEmailConfirmationRoute()) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const prof = await authService.getCurrentSessionProfile();
       setProfile(prof);
@@ -20,28 +32,34 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    let subscription;
-
-    // Read the persisted session once when the provider mounts.
-    void refreshSession();
+    refreshSession();
 
     if (isSupabaseConfigured && supabase) {
-      const authListener = supabase.auth.onAuthStateChange(() => {
-        // Do not call Supabase auth APIs from inside this callback. Supabase
-        // invokes auth listeners while holding its auth lock; deferring the
-        // session/profile refresh avoids re-entering that lock.
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        // Do not authenticate the app from an email-confirmation link.
+        if (isEmailConfirmationRoute()) {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        // Do not call Supabase APIs from inside its auth-state callback.
+        // Deferring the profile refresh avoids auth-lock deadlocks.
         window.setTimeout(() => {
-          if (active) void refreshSession();
+          refreshSession();
         }, 0);
       });
-      subscription = authListener.data.subscription;
+      return () => subscription.unsubscribe();
     }
-
-    return () => {
-      active = false;
-      subscription?.unsubscribe();
-    };
+    return undefined;
   }, [refreshSession]);
 
   const login = async ({ email, password, expectedRole }) => {
@@ -58,6 +76,10 @@ export function AuthProvider({ children }) {
     return result;
   };
 
+  const resendConfirmationEmail = async (email) => {
+    return authService.resendCustomerConfirmation(email);
+  };
+
   const logout = async () => {
     await authService.signOut();
     setProfile(null);
@@ -72,6 +94,7 @@ export function AuthProvider({ children }) {
         isSupabaseConfigured,
         login,
         signupCustomer,
+        resendConfirmationEmail,
         logout,
         refreshSession,
       }}

@@ -11,11 +11,30 @@ import { isValidEmail } from '../utils/formatters';
 
 function mapAuthError(err) {
   const msg = (err?.message || '').toLowerCase();
+  const code = (err?.code || err?.error_code || '').toLowerCase();
+
   if (msg.includes('invalid login credentials')) {
     return 'Incorrect email or password. Please verify your credentials and try again.';
   }
-  if (msg.includes('already registered') || msg.includes('duplicate')) {
-    return 'An account with this email already exists. Please sign in instead.';
+  if (
+    code === 'email_address_not_authorized' ||
+    msg.includes('email address not authorized') ||
+    msg.includes('not authorized to send')
+  ) {
+    return 'Supabase blocked this confirmation email because its built-in mail service only sends to project organisation members. Configure custom SMTP in Supabase Authentication → Emails, then resend the confirmation email.';
+  }
+  if (
+    code === 'over_email_send_rate_limit' ||
+    msg.includes('email rate limit exceeded') ||
+    msg.includes('rate limit')
+  ) {
+    return 'Supabase has reached its built-in email sending limit (currently 2 emails per hour). Configure custom SMTP in Supabase Authentication → Emails, then resend the confirmation email.';
+  }
+  if (msg.includes('error sending confirmation email')) {
+    return 'Supabase could not send the confirmation email. Check Authentication → Logs for the SMTP error. The built-in mail service only sends to project organisation members and is limited to 2 emails per hour; configure custom SMTP, then resend.';
+  }
+  if (msg.includes('already registered') || msg.includes('user already exists') || msg.includes('duplicate')) {
+    return 'An account with this email already exists. Sign in, or resend its confirmation email if it has not been verified yet.';
   }
   if (msg.includes('jwt expired') || msg.includes('session')) {
     return 'Your session has expired. Please sign in again to continue.';
@@ -76,29 +95,43 @@ export const authService = {
         .eq('id', data.user.id)
         .maybeSingle();
 
-      // A verified customer Auth user may have been created before the public
-      // profile trigger was correctly installed. Recover only this signed-in
-      // customer; staff roles remain restricted to administrator provisioning.
+      // A verified Auth identity may pre-date the public profile trigger being
+      // installed. Recover only customer accounts through the server-side RPC.
       if ((!profile || profErr) && expectedRole === 'customer') {
         const { error: recoveryError } = await supabase.rpc('ensure_customer_profile');
+
         if (recoveryError) {
           await supabase.auth.signOut();
-          throw new Error(
-            `Your credentials are valid, but your customer profile could not be loaded: ${recoveryError.message}. Please ask the bank administrator to repair the customer profile.`
-          );
+          const recoveryMessage = recoveryError.message || 'Unknown database error';
+          if (
+            recoveryMessage.includes('ensure_customer_profile') ||
+            recoveryMessage.includes('Could not find the function') ||
+            recoveryMessage.includes('schema cache')
+          ) {
+            throw new Error(
+              'Your email and password are valid, but your customer profile is missing. The NOVA BANK database repair has not been applied yet. Apply supabase/migrations/20261210_repair_missing_customer_profiles.sql in Supabase SQL Editor, then sign in again.'
+            );
+          }
+          throw new Error(`Your account needs profile recovery, but Supabase returned: ${recoveryMessage}`);
         }
+
         const refreshed = await supabase
           .from('profiles')
           .select('*')
           .eq('id', data.user.id)
           .maybeSingle();
+
         profile = refreshed.data;
         profErr = refreshed.error;
       }
 
       if (profErr || !profile) {
         await supabase.auth.signOut();
-        throw new Error('Your account profile could not be loaded. Please contact bank support.');
+        throw new Error(
+          profErr?.message
+            ? `Your customer profile could not be loaded: ${profErr.message}`
+            : 'Your email and password are valid, but your customer profile is still missing. Contact NOVA BANK support.'
+        );
       }
 
       if (profile.status !== 'active') {
@@ -165,7 +198,29 @@ export const authService = {
     return profile;
   },
 
-  async customerSignUp({ fullName, email, password, phone, city }) {
+  async resendCustomerConfirmation(email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      throw new Error('Enter the email address you used to create your NOVA BANK account.');
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Email confirmation is only available when Supabase is configured.');
+    }
+
+    const { data, error } = await supabase.auth.resend({
+      type: 'signup',
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/confirmed`,
+      },
+    });
+    if (error) throw new Error(mapAuthError(error));
+    return data;
+  },
+
+  async customerSignUp({ fullName, email, password, phone, city, accountType = 'Savings' }) {
+    const allowedAccountTypes = ['Savings', 'Current', 'Salary', 'Fixed Deposit'];
+    const selectedAccountType = allowedAccountTypes.includes(accountType) ? accountType : 'Savings';
     const cleanName = String(fullName || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPassword = String(password || '');
@@ -188,10 +243,14 @@ export const authService = {
         email: cleanEmail,
         password: cleanPassword,
         options: {
+          // Supabase verifies the email first, then returns the customer to a
+          // confirmation-only screen. The customer must sign in separately.
+          emailRedirectTo: `${window.location.origin}/auth/confirmed`,
           data: {
             full_name: cleanName,
             phone: phone || null,
             city: city || 'Bengaluru',
+            account_type: selectedAccountType,
           },
         },
       });
@@ -204,13 +263,38 @@ export const authService = {
         };
       }
 
-      const { data: profile } = await supabase
+      // When Supabase email confirmation is disabled, signup returns a session.
+      // Keep that session and load the server-created customer profile so the
+      // user can start using the shared account immediately (no SMTP dependency).
+      let { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
 
-      return { requiresEmailConfirmation: false, profile };
+      if (!profile && !profileError) {
+        const { error: provisionError } = await supabase.rpc('ensure_customer_profile');
+        if (provisionError) throw new Error(mapAuthError(provisionError));
+
+        const refreshed = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+        profile = refreshed.data;
+        profileError = refreshed.error;
+      }
+
+      if (profileError || !profile || profile.role !== 'customer' || profile.status !== 'active') {
+        await supabase.auth.signOut({ scope: 'local' });
+        throw new Error(profileError?.message || 'Your customer account could not be provisioned. Please contact NOVA BANK support.');
+      }
+
+      return {
+        requiresEmailConfirmation: false,
+        emailConfirmationDisabled: true,
+        profile,
+      };
     }
 
     // Local Demo Mode — always hardcodes role = 'customer'
@@ -255,7 +339,7 @@ export const authService = {
       id: accountId,
       customer_id: customerId,
       account_number: accountNumber,
-      account_type: 'Savings',
+      account_type: selectedAccountType,
       balance: 15000.0,
       currency: 'INR',
       status: 'active',
@@ -283,7 +367,7 @@ export const authService = {
       id: makeId('notif'),
       profile_id: profileId,
       title: 'Welcome to NOVA BANK',
-      message: `Your Savings account ${accountNumber} is active with a simulated ₹15,000.00 starter balance.`,
+      message: `Your ${selectedAccountType} account ${accountNumber} has been opened in demo mode.`,
       category: 'account',
       is_read: false,
       created_at: now,
@@ -295,7 +379,7 @@ export const authService = {
       action: 'CUSTOMER_SIGNUP',
       target_table: 'customers',
       target_id: customerId,
-      details: { email: cleanEmail, account_number: accountNumber },
+      details: { email: cleanEmail, account_number: accountNumber, account_type: selectedAccountType },
       created_at: now,
     });
 
