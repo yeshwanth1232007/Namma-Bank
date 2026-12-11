@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LandingPage } from './pages/Landing/LandingPage';
 import { RoleLoginPage } from './pages/Auth/RoleLoginPage';
+import { EmailConfirmationPage } from './pages/Auth/EmailConfirmationPage';
 import { CustomerSignupPage } from './pages/Customer/CustomerSignupPage';
 import { CustomerDashboard } from './pages/Customer/CustomerDashboard';
 import { EmployeeDashboard } from './pages/Employee/EmployeeDashboard';
@@ -15,6 +16,10 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+
+      {/* Email verification is handled by Supabase. This page only confirms success
+          and asks the customer to sign in manually. */}
+      <Route path="/auth/confirmed" element={<EmailConfirmationPage />} />
 
       {/* Customer Routes */}
       <Route path="/customer/login" element={<RoleLoginPage role="customer" />} />
