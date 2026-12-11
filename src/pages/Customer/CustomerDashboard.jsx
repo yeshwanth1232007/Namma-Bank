@@ -52,7 +52,7 @@ const NAV_ITEMS = [
 ];
 
 export function CustomerDashboard() {
-  const { profile, refreshSession } = useAuth();
+  const { profile, refreshSession, isSupabaseConfigured } = useAuth();
   const { addToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('overview');
@@ -118,6 +118,28 @@ export function CustomerDashboard() {
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
+
+  // Refresh cloud-backed account data across devices/tabs. Supabase Realtime is
+  // not required for correctness; periodic reads keep the demo synchronized.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !profile?.id) return undefined;
+
+    const refreshVisibleWorkspace = () => {
+      if (document.visibilityState === 'visible') {
+        void loadWorkspace();
+      }
+    };
+
+    const intervalId = window.setInterval(refreshVisibleWorkspace, 8000);
+    window.addEventListener('focus', refreshVisibleWorkspace);
+    document.addEventListener('visibilitychange', refreshVisibleWorkspace);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshVisibleWorkspace);
+      document.removeEventListener('visibilitychange', refreshVisibleWorkspace);
+    };
+  }, [isSupabaseConfigured, profile?.id, loadWorkspace]);
 
   const totalBalance = useMemo(
     () => workspace.accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0),
