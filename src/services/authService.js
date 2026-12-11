@@ -263,13 +263,37 @@ export const authService = {
         };
       }
 
-      // A session immediately after signup means email confirmation is not
-      // enforced in the Supabase project settings. Do not leave the user signed in.
-      await supabase.auth.signOut({ scope: 'local' });
+      // When Supabase email confirmation is disabled, signup returns a session.
+      // Keep that session and load the server-created customer profile so the
+      // user can start using the shared account immediately (no SMTP dependency).
+      let { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+
+      if (!profile && !profileError) {
+        const { error: provisionError } = await supabase.rpc('ensure_customer_profile');
+        if (provisionError) throw new Error(mapAuthError(provisionError));
+
+        const refreshed = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+        profile = refreshed.data;
+        profileError = refreshed.error;
+      }
+
+      if (profileError || !profile || profile.role !== 'customer' || profile.status !== 'active') {
+        await supabase.auth.signOut({ scope: 'local' });
+        throw new Error(profileError?.message || 'Your customer account could not be provisioned. Please contact NOVA BANK support.');
+      }
+
       return {
         requiresEmailConfirmation: false,
         emailConfirmationDisabled: true,
-        profile: null,
+        profile,
       };
     }
 
