@@ -63,14 +63,7 @@ export function CustomerSignupPage() {
         return;
       }
 
-      if (result.emailConfirmationDisabled) {
-        setConfirmationMessage(
-          'Email confirmation is disabled in Supabase, so no verification email was sent. The account was not signed in. Enable Authentication → Sign In / Providers → Email → Confirm email in Supabase, then try again.'
-        );
-        return;
-      }
-
-      addToast({
+addToast({
         title: 'Account Created',
         message: `Your NOVA BANK ${form.accountType} account is ready in the simulated banking environment.`,
         type: 'success',
