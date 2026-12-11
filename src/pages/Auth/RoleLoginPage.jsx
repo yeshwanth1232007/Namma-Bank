@@ -18,7 +18,7 @@ const ROLE_META = {
   },
   employee: {
     title: 'Employee Portal Login',
-    subtitle: 'Authorized NAMMA BANK operations and customer support staff only.',
+    subtitle: 'Authorized NOVA BANK operations and customer support staff only.',
     badge: 'Staff Operations',
     accent: 'from-cyan-500 to-blue-600',
     allowSignup: false,
@@ -64,7 +64,7 @@ export function RoleLoginPage({ role }) {
       await login({ email, password, expectedRole: role });
       addToast({
         title: 'Welcome back',
-        message: `Signed in to NAMMA BANK ${role} portal.`,
+        message: `Signed in to NOVA BANK ${role} portal.`,
         type: 'success',
       });
       navigate(`/${role}/dashboard`);
@@ -117,12 +117,13 @@ export function RoleLoginPage({ role }) {
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{meta.subtitle}</p>
 
             {error && (
-              <div
-                role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
+              <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onClick={() => setError('')}>
+                <div role="alertdialog" aria-modal="true" aria-labelledby="login-error-title" className="w-full max-w-sm rounded-2xl border border-rose-500/20 bg-white p-6 text-center shadow-2xl dark:border-rose-500/20 dark:bg-[#111B2E]" onClick={(event) => event.stopPropagation()}>
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10"><AlertCircle className="h-6 w-6 text-rose-500" /></div>
+                  <h2 id="login-error-title" className="mt-3 text-base font-bold text-slate-900 dark:text-white">Unable to sign in</h2>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error}</p>
+                  <button type="button" autoFocus onClick={() => setError('')} className="nova-btn-primary mt-5 w-full">Try again</button>
+                </div>
               </div>
             )}
 
@@ -138,7 +139,7 @@ export function RoleLoginPage({ role }) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@novabank.demo"
                   className="nova-input mt-1.5"
-                  autoComplete="email"
+                  autoComplete="username"
                   required
                 />
               </div>
@@ -182,7 +183,7 @@ export function RoleLoginPage({ role }) {
 
             {meta.allowSignup ? (
               <p className="mt-5 text-center text-xs text-slate-600 dark:text-slate-400">
-                New to NAMMA BANK?{' '}
+                New to NOVA BANK?{' '}
                 <Link to="/customer/signup" className="font-semibold text-emerald-500 hover:underline">
                   Open a Customer Account
                 </Link>
